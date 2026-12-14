@@ -1,0 +1,52 @@
+From 3f37989add093d03869b143249f7c4268e87c75c Mon Sep 17 00:00:00 2001
+From: Torsten Duwe <duwe@suse.de>
+Date: Thu, 19 Nov 2026 19:34:36 +0100
+Subject: [PATCH] dm: core: try harder to find a DT node for DMA constraints
+
+If a device node got created dynamically, there is no guarantee that the
+parent node has an associated device tree node which could specify dma
+constraints. Especially PCI(e) enumeration adds intermediate "bus nodes",
+also dynamically, and thus without an associated DT node.
+
+Try harder to find the correct configuration by walking up the tree until
+a DT association is found, skipping all DM nodes without one.
+
+Suggested-by: Neil Armstrong <neil.armstrong@linaro.org>
+Signed-off-by: Torsten Duwe <duwe@suse.de>
+Reviewed-by: Peter Robinson <pbrobinson@gmail.com>
+Tested-by: Peter Robinson <pbrobinson@gmail.com>
+---
+ drivers/core/device.c | 14 +++++++++++---
+ 1 file changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/core/device.c b/drivers/core/device.c
+index 6024534ff..6646358a6 100644
+--- a/drivers/core/device.c
++++ b/drivers/core/device.c
+@@ -459,12 +459,20 @@ static int device_get_dma_constraints(struct udevice *dev)
+ 	u64 size = 0;
+ 	int ret;
+ 
+-	if (!CONFIG_IS_ENABLED(DM_DMA) || !parent || !dev_has_ofnode(parent))
++	if (!CONFIG_IS_ENABLED(DM_DMA) || !parent)
++		return 0;
++
++	/* Walk up until we find a parent that has a DT node */
++	while (parent && !dev_has_ofnode(parent))
++		parent = dev_get_parent(parent);
++
++	/* No parents have a node, bail out */
++	if (!parent)
+ 		return 0;
+ 
+ 	/*
+-	 * We start parsing for dma-ranges from the device's bus node. This is
+-	 * specially important on nested buses.
++	 * We now have the nearest ancestor with a DT node.
++	 * Try to parse the 'dma-ranges' property from that node.
+ 	 */
+ 	ret = dev_get_dma_range(parent, &cpu, &bus, &size);
+ 	/* Don't return an error if no 'dma-ranges' were found */
+-- 
+2.53.0
+

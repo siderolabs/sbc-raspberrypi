@@ -24,6 +24,7 @@ steps:
         patch -p1 < /pkg/patches/0002-rpi-add-NVMe-to-boot-order.patch
         patch -p1 < /pkg/patches/0004-usb-xhci-brcm-Make-driver-compatible-with-downstream.patch
         patch -p1 < /pkg/patches/0008-enable-nvme-and-fixup-efi-boot.patch
+        patch -p1 < /pkg/patches/0009-dm-core-try-harder-to-find-a-DT-node-for-DMA-constra.patch
 
         make rpi_arm64_defconfig
         # Host tools: image signing needs the OpenSSL ENGINE API (removed in the toolchain's OpenSSL),
