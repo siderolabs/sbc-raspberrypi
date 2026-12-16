@@ -1,3 +1,53 @@
+## [sbc-raspberrypi 0.3.1](https://github.com/siderolabs/sbc-raspberrypi/releases/tag/v0.3.1) (2026-12-16)
+
+Welcome to the v0.3.1 release of sbc-raspberrypi!
+
+
+
+Please try out the release binaries and report any issues at
+https://github.com/siderolabs/sbc-raspberrypi/issues.
+
+### U-Boot: NVMe Boot on Raspberry Pi 5
+
+U-Boot 2026.10 could not read NVMe drives on the Raspberry Pi 5: the PCIe link came up, but probing the drive
+failed with `Failed to probe 'nvme#0': err=-110`, so boot stopped before GRUB.
+
+On the Pi 5's external PCIe port (`pcie1`), the controller's `dma-ranges` places system RAM at PCIe bus address
+`0x10_0000_0000`, so every DMA address given to the drive must carry that 64 GiB offset. U-Boot takes the offset
+from the `dma-ranges` of a device's parent, but only if the parent has a device tree node. The NVMe drive's parent
+is the PCIe root-port bridge, which U-Boot creates while scanning the bus and which has no node. The offset was
+therefore treated as zero, and the drive's first admin command timed out.
+
+U-Boot for `rpi_generic` now carries upstream commit `3f37989ad` ("dm: core: try harder to find a DT node for DMA
+constraints", in U-Boot v2027.01-rc4). With it, the lookup walks up past bus-created devices to the nearest one
+with a device tree node: here, the PCIe controller and its `dma-ranges`.
+The `rpi_5` installer uses the `rpi_generic` U-Boot binary, so Raspberry Pi 5 images pick up the fix.
+The patch can be dropped once U-Boot is updated to v2027.01.
+
+
+### Component Updates
+
+* U-Boot: 2026.10 with upstream `3f37989ad` backported
+
+
+### Contributors
+
+* Dakota Moon
+
+### Changes
+<details><summary>1 commit</summary>
+<p>
+
+* [`3fa1a00`](https://github.com/siderolabs/sbc-raspberrypi/commit/3fa1a00595341f0ccac1032c08136eba88d0a44b) fix: add upstream uboot patch for proper dma-ranges on rpi5
+</p>
+</details>
+
+### Dependency Changes
+
+This release has no dependency changes
+
+Previous release can be found at [v0.3.0](https://github.com/siderolabs/sbc-raspberrypi/releases/tag/v0.3.0)
+
 ## [sbc-raspberrypi 0.3.0](https://github.com/siderolabs/sbc-raspberrypi/releases/tag/v0.3.0) (2026-11-02)
 
 Welcome to the v0.3.0 release of sbc-raspberrypi!
